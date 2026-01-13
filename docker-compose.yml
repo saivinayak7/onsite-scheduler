@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  onsite-scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: onsite-scheduler:latest
+    container_name: onsite-scheduler
+    ports:
+      - "3000:3000"
+    environment:
+      # NextAuth Configuration
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+      - NEXTAUTH_URL=${NEXTAUTH_URL:-http://localhost:3000}
+      
+      # Google OAuth Credentials
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      
+      # Node Environment
+      - NODE_ENV=production
+    
+    # Optional: Use env_file instead of environment variables
+    # env_file:
+    #   - .env
+    
+    restart: unless-stopped
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/api/auth/providers', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    
+    # Resource limits (adjust based on your needs)
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M

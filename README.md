@@ -128,6 +128,49 @@ npm run dev
 
 The application will be available at [http://localhost:3000](http://localhost:3000)
 
+## Docker Deployment
+
+This application is containerized and ready for production deployment on Google Cloud Platform.
+
+### Quick Start with Docker
+
+1. **Create environment file:**
+   ```bash
+   cp env.example .env
+   # Edit .env with your credentials
+   ```
+
+2. **Build and run with Docker Compose:**
+   ```bash
+   docker-compose up -d
+   ```
+
+3. **Or use the build script:**
+   ```bash
+   ./docker-build.sh
+   ```
+
+4. **Access the application:**
+   Open [http://localhost:3000](http://localhost:3000)
+
+### Production Deployment
+
+For detailed instructions on deploying to Google Cloud (Cloud Run, GKE, or Compute Engine), see **[DEPLOYMENT.md](./DEPLOYMENT.md)**.
+
+Quick deploy to Cloud Run:
+```bash
+# Set your project
+gcloud config set project YOUR_PROJECT_ID
+
+# Build and deploy
+gcloud builds submit --tag gcr.io/YOUR_PROJECT_ID/onsite-scheduler
+gcloud run deploy onsite-scheduler \
+  --image gcr.io/YOUR_PROJECT_ID/onsite-scheduler \
+  --platform managed \
+  --region us-central1 \
+  --allow-unauthenticated
+```
+
 ## Usage
 
 1. Open [http://localhost:3000](http://localhost:3000) in your browser

@@ -15,33 +15,52 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { title, startDateTime, endDateTime, timeZone, attendees, roomEmail } = body;
+    const {
+      title,
+      summary,
+      startDateTime,
+      endDateTime,
+      timeZone,
+      attendees,
+      roomEmail,
+      description,
+      createMeetLink,
+    } = body;
+
+    const eventTitle = summary || title;
 
     // Validate required fields
-    if (!title || !startDateTime || !endDateTime || !timeZone) {
+    if (!eventTitle || !startDateTime || !endDateTime || !timeZone) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 }
       );
     }
 
-    // Parse attendees (comma-separated string to array)
-    const attendeeList = attendees
-      ? attendees.split(",").map((email: string) => email.trim()).filter(Boolean)
-      : [];
+    // Parse attendees - handle both array and comma-separated string
+    let attendeeList: string[] = [];
+    if (Array.isArray(attendees)) {
+      attendeeList = attendees.filter(Boolean);
+    } else if (typeof attendees === "string") {
+      attendeeList = attendees.split(",").map((email: string) => email.trim()).filter(Boolean);
+    }
 
     // Create the calendar event
     const event = await createCalendarEvent({
-      summary: title,
+      summary: eventTitle,
       startDateTime,
       endDateTime,
       timeZone,
       attendees: attendeeList,
       roomEmail: roomEmail || "",
+      description: description || undefined,
+      createMeetLink: createMeetLink || false,
     });
 
     return NextResponse.json({
       success: true,
+      eventId: event.id,
+      eventLink: event.htmlLink,
       event: {
         id: event.id,
         htmlLink: event.htmlLink,

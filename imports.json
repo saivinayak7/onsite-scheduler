@@ -1,0 +1,64 @@
+[
+  {
+    "docId": "1DQXFY6F4vupAkvPxELsaxQTpL459F2t_SUcVYaR3yhY",
+    "docUrl": "https://docs.google.com/document/d/1DQXFY6F4vupAkvPxELsaxQTpL459F2t_SUcVYaR3yhY/edit?tab=t.7ph57il6q7wk",
+    "date": "2026-01-17",
+    "importedAt": "2026-01-13T03:53:48.891Z",
+    "events": [
+      {
+        "index": 0,
+        "calendarEventId": "udf0d4smt4enhjl6i2do01hu50",
+        "section": "Welcome",
+        "startTime": "08:00",
+        "endTime": "08:10",
+        "attendeeEmails": [
+          "sai@applied.co"
+        ]
+      },
+      {
+        "index": 1,
+        "calendarEventId": "kqtqngvget7q6k4ag4mujf12mk",
+        "section": "Overview",
+        "startTime": "08:10",
+        "endTime": "08:20",
+        "location": "Maxwell’s",
+        "attendeeEmails": [
+          "sai@applied.co"
+        ]
+      },
+      {
+        "index": 2,
+        "calendarEventId": "iltepf2u07fighunjfbsej80kk",
+        "section": "Vehicle OS intro",
+        "startTime": "08:20",
+        "endTime": "08:45",
+        "location": "Maxwell’s",
+        "attendeeEmails": [
+          "sai@applied.co"
+        ]
+      },
+      {
+        "index": 3,
+        "calendarEventId": "8ijlefqcgqbu16k9ii7ek5qv0o",
+        "section": "Walk to garage",
+        "startTime": "08:45",
+        "endTime": "09:00",
+        "location": "Archimedes",
+        "attendeeEmails": [
+          "sai@applied.co"
+        ]
+      },
+      {
+        "index": 4,
+        "calendarEventId": "b7msbph65mdafm9lmptepn9deo",
+        "section": "Demos",
+        "startTime": "09:00",
+        "endTime": "09:30",
+        "location": "460 Garage",
+        "attendeeEmails": [
+          "sai@applied.co"
+        ]
+      }
+    ]
+  }
+]

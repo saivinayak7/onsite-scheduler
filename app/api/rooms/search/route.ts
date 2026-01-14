@@ -7,14 +7,14 @@ import { getAllRooms, filterRoomsByName, Room } from "@/lib/googleDirectory";
 let roomsCache: { rooms: Room[]; timestamp: number } | null = null;
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
-async function getCachedRooms(): Promise<Room[]> {
+async function getCachedRooms(tokensFromSession?: any): Promise<Room[]> {
   const now = Date.now();
 
   if (roomsCache && now - roomsCache.timestamp < CACHE_TTL) {
     return roomsCache.rooms;
   }
 
-  const rooms = await getAllRooms();
+  const rooms = await getAllRooms(tokensFromSession);
   roomsCache = { rooms, timestamp: now };
   return rooms;
 }
@@ -34,11 +34,18 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const query = searchParams.get("q") || "";
 
-    // 3. Get all rooms (cached) and filter
-    const allRooms = await getCachedRooms();
+    // 3. Pass tokens from session for production use
+    const tokens = session.accessToken && session.refreshToken ? {
+      access_token: session.accessToken,
+      refresh_token: session.refreshToken,
+      expires_at: session.expiresAt || 0,
+    } : undefined;
+
+    // 4. Get all rooms (cached) and filter
+    const allRooms = await getCachedRooms(tokens);
     const filteredRooms = filterRoomsByName(allRooms, query);
 
-    // 4. Return results
+    // 5. Return results
     return NextResponse.json({
       success: true,
       rooms: filteredRooms,

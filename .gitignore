@@ -38,3 +38,20 @@ next-env.d.ts
 
 # OAuth tokens
 token.json
+
+# Import history
+imports.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Cursor
+.cursor/

@@ -1,14 +1,15 @@
 import { google } from "googleapis";
-import { loadTokens } from "./tokenStorage";
+import { loadTokens, TokenData } from "./tokenStorage";
 
-export async function getCalendarClient() {
+export async function getCalendarClient(tokensFromSession?: TokenData) {
   const oauth2Client = new google.auth.OAuth2(
     process.env.GOOGLE_CLIENT_ID,
     process.env.GOOGLE_CLIENT_SECRET,
     `${process.env.NEXTAUTH_URL}/api/auth/callback/google`
   );
 
-  const tokens = await loadTokens();
+  // Use tokens from session if provided, otherwise try loading from file (local dev)
+  const tokens = tokensFromSession || await loadTokens();
   if (!tokens) {
     throw new Error("No tokens found. Please sign in first.");
   }
@@ -30,11 +31,13 @@ export interface CreateEventParams {
   roomEmail?: string;
   description?: string;
   location?: string;
-  createMeetLink?: boolean;  // If true, create a Google Meet link for this event
+  createMeetLink?: boolean;  // If true, create a NEW Google Meet link for this event
+  conferenceData?: any;      // If provided, use this existing conference data (for duplicating)
+  tokensFromSession?: TokenData; // For production use
 }
 
 export async function createCalendarEvent(params: CreateEventParams) {
-  const calendar = await getCalendarClient();
+  const calendar = await getCalendarClient(params.tokensFromSession);
 
   const attendeeList = params.attendees
     .filter((email) => email.trim())
@@ -85,8 +88,12 @@ export async function createCalendarEvent(params: CreateEventParams) {
     event.attendees = attendeeList;
   }
 
-  // Add Google Meet conference if requested
-  if (params.createMeetLink) {
+  // Add Google Meet conference data
+  if (params.conferenceData) {
+    // Use existing conference data (for duplicating events with same Meet link)
+    event.conferenceData = params.conferenceData;
+  } else if (params.createMeetLink) {
+    // Create a NEW Google Meet link
     event.conferenceData = {
       createRequest: {
         requestId: `meet-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -101,7 +108,7 @@ export async function createCalendarEvent(params: CreateEventParams) {
     calendarId: "primary",
     requestBody: event,
     sendUpdates: attendeeList.length > 0 ? "all" : "none",
-    conferenceDataVersion: params.createMeetLink ? 1 : undefined,
+    conferenceDataVersion: (params.createMeetLink || params.conferenceData) ? 1 : undefined,
   });
 
   return response.data;

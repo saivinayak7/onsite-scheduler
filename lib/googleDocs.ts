@@ -1,14 +1,15 @@
 import { google, docs_v1 } from "googleapis";
-import { loadTokens } from "./tokenStorage";
+import { loadTokens, TokenData } from "./tokenStorage";
 
-export async function getDocsClient(): Promise<docs_v1.Docs> {
+export async function getDocsClient(tokensFromSession?: TokenData): Promise<docs_v1.Docs> {
   const oauth2Client = new google.auth.OAuth2(
     process.env.GOOGLE_CLIENT_ID,
     process.env.GOOGLE_CLIENT_SECRET,
     `${process.env.NEXTAUTH_URL}/api/auth/callback/google`
   );
 
-  const tokens = await loadTokens();
+  // Use tokens from session if provided, otherwise try loading from file (local dev)
+  const tokens = tokensFromSession || await loadTokens();
   if (!tokens) {
     throw new Error("No tokens found. Please sign in first.");
   }
@@ -33,8 +34,8 @@ export function extractDocumentId(url: string): string {
   return match[1];
 }
 
-export async function fetchDocumentContent(documentId: string): Promise<docs_v1.Schema$Document> {
-  const docs = await getDocsClient();
+export async function fetchDocumentContent(documentId: string, tokensFromSession?: TokenData): Promise<docs_v1.Schema$Document> {
+  const docs = await getDocsClient(tokensFromSession);
   const response = await docs.documents.get({ documentId });
   return response.data;
 }

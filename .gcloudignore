@@ -43,11 +43,15 @@ coverage/
 # Documentation
 README.md
 DEPLOYMENT.md
+DOCKER-QUICKSTART.md
+PRODUCTION-CHECKLIST.md
 
-# Docker files (not needed when using gcloud builds submit)
-Dockerfile
-.dockerignore
+# Docker Compose (not needed for deployment)
 docker-compose.yml
+docker-build.sh
 
 # TypeScript build info
 *.tsbuildinfo
+
+# Makefile (not needed in production)
+Makefile

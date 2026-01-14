@@ -1,5 +1,6 @@
-import { CreateEventParams, createCalendarEvent } from "./googleCalendar";
+import { CreateEventParams, createCalendarEvent, extractMeetLink } from "./googleCalendar";
 import { ParsedSchedule, ScheduleRow } from "./docParser";
+import { TokenData } from "./tokenStorage";
 
 export interface BatchEventResult {
   row: number;
@@ -8,6 +9,7 @@ export interface BatchEventResult {
   success: boolean;
   eventId?: string;
   eventLink?: string;
+  meetLink?: string;        // Google Meet link if created
   error?: string;
   // Additional details for transparency
   roomBooked?: string;      // Room email if booked
@@ -23,6 +25,8 @@ export interface BatchCreateResult {
   successCount: number;
   failureCount: number;
   results: BatchEventResult[];
+  sharedMeetLink?: string;  // The shared Google Meet link for all events
+  sharedConferenceData?: any; // The shared conference data (for room hold)
 }
 
 export function convertRowToEventParams(
@@ -78,11 +82,14 @@ export async function batchCreateEvents(
   schedule: ParsedSchedule,
   timeZone: string = "America/Los_Angeles",
   roomSelections: Record<number, string> = {},
-  onlyIndices: number[] | null = null
+  onlyIndices: number[] | null = null,
+  tokensFromSession?: TokenData
 ): Promise<BatchCreateResult> {
   const results: BatchEventResult[] = [];
   let successCount = 0;
   let failureCount = 0;
+  let sharedConferenceData: any = null;
+  let sharedMeetLink: string | null = null;
 
   // Determine which indices to process
   const indicesToProcess = onlyIndices
@@ -100,7 +107,25 @@ export async function batchCreateEvents(
 
     try {
       const eventParams = convertRowToEventParams(row, schedule.date, timeZone, roomEmail);
+      
+      // Add tokens for production use
+      eventParams.tokensFromSession = tokensFromSession;
+      
+      // For the FIRST event, create a NEW Google Meet link
+      if (j === 0) {
+        eventParams.createMeetLink = true;
+      } else if (sharedConferenceData) {
+        // For SUBSEQUENT events, reuse the SAME conference data
+        eventParams.conferenceData = sharedConferenceData;
+      }
+
       const event = await createCalendarEvent(eventParams);
+
+      // Extract and save conference data from the first event
+      if (j === 0 && event.conferenceData) {
+        sharedConferenceData = event.conferenceData;
+        sharedMeetLink = extractMeetLink(event);
+      }
 
       results.push({
         row: rowNumber,
@@ -109,6 +134,7 @@ export async function batchCreateEvents(
         success: true,
         eventId: event.id || undefined,
         eventLink: event.htmlLink || undefined,
+        meetLink: sharedMeetLink || undefined,
         // Include details for transparency
         roomBooked: roomEmail || undefined,
         locationText: !roomEmail ? row.location : undefined,
@@ -139,5 +165,7 @@ export async function batchCreateEvents(
     successCount,
     failureCount,
     results,
+    sharedMeetLink: sharedMeetLink || undefined,
+    sharedConferenceData: sharedConferenceData || undefined,
   };
 }

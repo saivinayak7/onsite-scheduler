@@ -1,0 +1,37 @@
+name = "onsite-scheduler"
+
+[metadata]
+owner = "user@applied.co"
+description = "Next.js application for managing Google Calendar events with document import functionality"
+
+[[builders]]
+id = "google.nodejs.runtime"
+
+[build]
+builder = "docker"
+dockerfile = "Dockerfile"
+
+[runtime]
+name = "nodejs"
+version = "20"
+
+[deploy]
+port = 3000
+min_instances = 0
+max_instances = 10
+memory = "512Mi"
+cpu = 1
+
+[deploy.health_check]
+path = "/api/auth/providers"
+initial_delay_seconds = 40
+timeout_seconds = 10
+period_seconds = 30
+
+[deploy.env]
+NEXTAUTH_URL = "https://your-app-url.com"
+NODE_ENV = "production"
+# Note: Set these via Makefile or gcloud command, not in this file
+# NEXTAUTH_SECRET = "your-secret-here"
+# GOOGLE_CLIENT_ID = "your-client-id.apps.googleusercontent.com"
+# GOOGLE_CLIENT_SECRET = "your-client-secret"

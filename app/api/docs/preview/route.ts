@@ -41,7 +41,14 @@ export async function POST(req: NextRequest) {
     // 5. Fetch document content
     let document;
     try {
-      document = await fetchDocumentContent(documentId);
+      // Pass tokens from session for production use
+      const tokens = session.accessToken && session.refreshToken ? {
+        access_token: session.accessToken,
+        refresh_token: session.refreshToken,
+        expires_at: session.expiresAt || 0,
+      } : undefined;
+      
+      document = await fetchDocumentContent(documentId, tokens);
     } catch (error: any) {
       if (error?.code === 404) {
         return NextResponse.json(

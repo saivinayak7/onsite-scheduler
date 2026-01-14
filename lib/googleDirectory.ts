@@ -1,5 +1,5 @@
 import { google, admin_directory_v1 } from "googleapis";
-import { loadTokens } from "./tokenStorage";
+import { loadTokens, TokenData } from "./tokenStorage";
 
 export interface Room {
   resourceId: string;
@@ -11,14 +11,15 @@ export interface Room {
   description?: string;
 }
 
-export async function getDirectoryClient(): Promise<admin_directory_v1.Admin> {
+export async function getDirectoryClient(tokensFromSession?: TokenData): Promise<admin_directory_v1.Admin> {
   const oauth2Client = new google.auth.OAuth2(
     process.env.GOOGLE_CLIENT_ID,
     process.env.GOOGLE_CLIENT_SECRET,
     `${process.env.NEXTAUTH_URL}/api/auth/callback/google`
   );
 
-  const tokens = await loadTokens();
+  // Use tokens from session if provided, otherwise try loading from file (local dev)
+  const tokens = tokensFromSession || await loadTokens();
   if (!tokens) {
     throw new Error("No tokens found. Please sign in first.");
   }
@@ -31,8 +32,8 @@ export async function getDirectoryClient(): Promise<admin_directory_v1.Admin> {
   return google.admin({ version: "directory_v1", auth: oauth2Client });
 }
 
-export async function searchRooms(query: string): Promise<Room[]> {
-  const admin = await getDirectoryClient();
+export async function searchRooms(query: string, tokensFromSession?: TokenData): Promise<Room[]> {
+  const admin = await getDirectoryClient(tokensFromSession);
 
   // Get the customer ID (use 'my_customer' for the authenticated user's domain)
   const customer = "my_customer";
@@ -69,8 +70,8 @@ export async function searchRooms(query: string): Promise<Room[]> {
   }
 }
 
-export async function getAllRooms(): Promise<Room[]> {
-  const admin = await getDirectoryClient();
+export async function getAllRooms(tokensFromSession?: TokenData): Promise<Room[]> {
+  const admin = await getDirectoryClient(tokensFromSession);
   const customer = "my_customer";
 
   try {

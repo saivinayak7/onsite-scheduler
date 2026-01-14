@@ -23,7 +23,7 @@ export const authOptions: NextAuthOptions = {
         token.refreshToken = account.refresh_token;
         token.expiresAt = account.expires_at;
 
-        // Save tokens to local file
+        // Save tokens to local file (for development only)
         await saveTokens({
           access_token: account.access_token!,
           refresh_token: account.refresh_token!,
@@ -33,7 +33,10 @@ export const authOptions: NextAuthOptions = {
       return token;
     },
     async session({ session, token }) {
+      // Include all token data in session for production use
       session.accessToken = token.accessToken as string;
+      session.refreshToken = token.refreshToken as string;
+      session.expiresAt = token.expiresAt as number;
       return session;
     },
   },

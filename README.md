@@ -1,92 +1,40 @@
 # Onsite Scheduler
 
-A Next.js application for creating Google Calendar events with a simple UI form. This app uses Google OAuth for authentication and Google Calendar API to create events.
+A production-ready Next.js application for importing schedules from Google Docs and creating calendar events with automatic room booking and Google Meet links.
 
-## Features
+## 🚀 Features
 
-- Google OAuth authentication
-- Create calendar events with:
-  - Event title
-  - Start and end date/time
-  - Time zone (default: America/Los_Angeles)
-  - Attendees (comma-separated emails)
-  - Optional room email
-- Returns event HTML link after creation
-- OAuth tokens stored in local `token.json` file
+- **📄 Google Docs Integration**: Import schedules directly from Google Docs tables
+- **📅 Batch Calendar Creation**: Create multiple calendar events with one click
+- **🏢 Room Management**: Search and book conference rooms automatically
+- **🎥 Google Meet**: Automatic Meet link generation (shared across all events)
+- **🔄 Session-Based Auth**: Secure, stateless authentication for Cloud Run
+- **🐳 Docker Ready**: Fully containerized for easy deployment
+- **☁️ Cloud Native**: Optimized for Google Cloud Run deployment
 
-## Prerequisites
+## 📋 Table of Contents
 
-- Node.js 18+ installed
-- A Google Cloud Console account
-- npm or yarn package manager
+- [Quick Start](#quick-start)
+- [Development](#development)
+- [Docker Deployment](#docker-deployment)
+- [Production Deployment](#production-deployment)
+- [Configuration](#configuration)
+- [Documentation](#documentation)
+- [Architecture](#architecture)
 
-## Google Cloud Console Setup
+## 🎯 Quick Start
 
-Follow these exact steps to set up Google OAuth and Calendar API:
+### Prerequisites
 
-### 1. Create a Google Cloud Project
+- Node.js 20+
+- Google Cloud account
+- Google Workspace account (for room booking)
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Click on the project dropdown at the top of the page
-3. Click "New Project"
-4. Enter a project name (e.g., "Onsite Scheduler")
-5. Click "Create"
-
-### 2. Enable Google Calendar API
-
-1. In the Google Cloud Console, make sure your project is selected
-2. Go to "APIs & Services" > "Library" (or navigate to https://console.cloud.google.com/apis/library)
-3. Search for "Google Calendar API"
-4. Click on "Google Calendar API"
-5. Click "Enable"
-
-### 3. Configure OAuth Consent Screen
-
-1. Go to "APIs & Services" > "OAuth consent screen" (or navigate to https://console.cloud.google.com/apis/credentials/consent)
-2. Select "External" user type
-3. Click "Create"
-4. Fill in the required fields:
-   - App name: `Onsite Scheduler`
-   - User support email: Your email
-   - Developer contact information: Your email
-5. Click "Save and Continue"
-6. On the "Scopes" page, click "Add or Remove Scopes"
-7. Add the following scopes:
-   - `openid`
-   - `email`
-   - `profile`
-   - `https://www.googleapis.com/auth/calendar`
-8. Click "Update" then "Save and Continue"
-9. On the "Test users" page, click "Add Users"
-10. Add your Gmail address as a test user
-11. Click "Save and Continue"
-12. Review the summary and click "Back to Dashboard"
-
-### 4. Create OAuth 2.0 Client ID
-
-1. Go to "APIs & Services" > "Credentials" (or navigate to https://console.cloud.google.com/apis/credentials)
-2. Click "Create Credentials" at the top
-3. Select "OAuth client ID"
-4. Choose "Web application" as the application type
-5. Enter a name (e.g., "Onsite Scheduler Web Client")
-6. Under "Authorized JavaScript origins", click "Add URI" and enter:
-   ```
-   http://localhost:3000
-   ```
-7. Under "Authorized redirect URIs", click "Add URI" and enter:
-   ```
-   http://localhost:3000/api/auth/callback/google
-   ```
-8. Click "Create"
-9. A dialog will appear with your Client ID and Client Secret
-10. **Copy both values** - you'll need them for the `.env` file
-
-## Local Setup
-
-### 1. Clone or Download the Project
+### 1. Clone the Repository
 
 ```bash
-cd onsite_scheduler
+git clone <your-repo-url>
+cd onsite-scheduler
 ```
 
 ### 2. Install Dependencies
@@ -95,306 +43,361 @@ cd onsite_scheduler
 npm install
 ```
 
-### 3. Create Environment Variables
+### 3. Set Up Google OAuth
 
-1. Copy the `.env.example` file to `.env.local`:
+1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+2. Create a new project or select existing
+3. Enable APIs:
+   - Google Calendar API
+   - Google Docs API
+   - Google Drive API
+   - Admin SDK API
+4. Create OAuth 2.0 credentials (Web application)
+5. Add authorized redirect URI:
+   - `http://localhost:3000/api/auth/callback/google`
+
+### 4. Configure Environment Variables
 
 ```bash
-cp .env.example .env.local
+cp env.example .env.local
 ```
 
-2. Edit `.env.local` and fill in your values:
+Edit `.env.local`:
 
 ```env
-# Generate a secret with: openssl rand -base64 32
+NEXTAUTH_SECRET=<generate-with-openssl-rand-base64-32>
 NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=your-generated-secret-here
 
-# From Google Cloud Console OAuth Client
 GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=your-client-secret
+
+NODE_ENV=development
 ```
 
-To generate `NEXTAUTH_SECRET`, run:
-```bash
-openssl rand -base64 32
-```
-
-### 4. Run the Development Server
+### 5. Run Development Server
 
 ```bash
 npm run dev
 ```
 
-The application will be available at [http://localhost:3000](http://localhost:3000)
+Open [http://localhost:3000](http://localhost:3000)
 
-## Docker Deployment
+## 💻 Development
 
-This application is containerized and ready for production deployment on Google Cloud Platform.
+### Project Structure
 
-### Quick Start with Docker
+```
+onsite-scheduler/
+├── app/                    # Next.js 15 app directory
+│   ├── api/               # API routes
+│   │   ├── auth/         # NextAuth.js endpoints
+│   │   ├── calendar/     # Calendar operations
+│   │   ├── docs/         # Document import
+│   │   └── rooms/        # Room search
+│   ├── layout.tsx        # Root layout
+│   └── page.tsx          # Main page
+├── components/            # React components
+├── lib/                   # Core business logic
+│   ├── auth.ts           # NextAuth configuration
+│   ├── googleCalendar.ts # Calendar API client
+│   ├── googleDocs.ts     # Docs API client
+│   ├── googleDirectory.ts# Directory API client
+│   ├── batchCalendar.ts  # Batch event creation
+│   ├── docParser.ts      # Document parsing
+│   └── tokenStorage.ts   # Token management
+├── types/                 # TypeScript definitions
+├── public/                # Static assets
+├── Dockerfile             # Production container
+├── docker-compose.yml     # Local Docker setup
+├── Makefile              # Deployment automation
+└── project.toml          # Apps Platform config
+```
 
-1. **Create environment file:**
-   ```bash
-   cp env.example .env
-   # Edit .env with your credentials
-   ```
+### Available Scripts
 
-2. **Build and run with Docker Compose:**
-   ```bash
-   docker-compose up -d
-   ```
-
-3. **Or use the build script:**
-   ```bash
-   ./docker-build.sh
-   ```
-
-4. **Access the application:**
-   Open [http://localhost:3000](http://localhost:3000)
-
-### Production Deployment
-
-For detailed instructions on deploying to Google Cloud (Cloud Run, GKE, or Compute Engine), see **[DEPLOYMENT.md](./DEPLOYMENT.md)**.
-
-Quick deploy to Cloud Run:
 ```bash
-# Set your project
-gcloud config set project YOUR_PROJECT_ID
+npm run dev      # Start development server
+npm run build    # Build for production
+npm run start    # Start production server
+npm run lint     # Run ESLint
+```
 
-# Build and deploy
+### Development Workflow
+
+1. Make changes to code
+2. Test locally with `npm run dev`
+3. Build to verify: `npm run build`
+4. Test Docker build: `make build && make run`
+5. Deploy: `make deploy`
+
+## 🐳 Docker Deployment
+
+### Local Docker Testing
+
+```bash
+# Build image
+docker build -t onsite-scheduler:latest .
+
+# Run container
+docker run -d \
+  --name onsite-scheduler \
+  -p 3001:3000 \
+  --env-file .env \
+  onsite-scheduler:latest
+
+# View logs
+docker logs -f onsite-scheduler
+
+# Stop container
+docker stop onsite-scheduler
+```
+
+### Using Docker Compose
+
+```bash
+# Start services
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Stop services
+docker-compose down
+```
+
+### Using the Build Script
+
+```bash
+# Build and run
+./docker-build.sh
+
+# Just build
+./docker-build.sh build
+
+# View logs
+./docker-build.sh logs
+
+# Stop
+./docker-build.sh stop
+```
+
+## ☁️ Production Deployment
+
+### Deploy to Google Cloud Run
+
+**Prerequisites:**
+- Google Cloud SDK installed
+- Authenticated: `gcloud auth login`
+- Project configured: `gcloud config set project YOUR_PROJECT_ID`
+
+**Quick Deploy:**
+
+```bash
+make deploy
+```
+
+This will:
+1. Build the Docker image on Cloud Build
+2. Deploy to Cloud Run
+3. Configure environment variables
+4. Set up health checks
+
+**Manual Deploy:**
+
+```bash
+# Build and push
 gcloud builds submit --tag gcr.io/YOUR_PROJECT_ID/onsite-scheduler
+
+# Deploy
 gcloud run deploy onsite-scheduler \
   --image gcr.io/YOUR_PROJECT_ID/onsite-scheduler \
   --platform managed \
   --region us-central1 \
-  --allow-unauthenticated
+  --allow-unauthenticated \
+  --memory 512Mi \
+  --cpu 1
 ```
 
-## Usage
+### Environment Variables for Production
 
-1. Open [http://localhost:3000](http://localhost:3000) in your browser
-2. Click "Sign in with Google"
-3. Authorize the application with your Google account
-4. Fill in the event form:
-   - **Event Title**: Name of the event
-   - **Start Date & Time**: When the event starts
-   - **End Date & Time**: When the event ends
-   - **Time Zone**: Default is America/Los_Angeles (Pacific)
-   - **Attendees**: Comma-separated email addresses (optional)
-   - **Room Email**: Conference room email address (optional)
-5. Click "Create Event"
-6. Upon success, you'll receive a link to view the event in Google Calendar
+Set these in Cloud Run:
 
-## Project Structure
-
-```
-onsite_scheduler/
-├── app/
-│   ├── api/
-│   │   ├── auth/
-│   │   │   └── [...nextauth]/
-│   │   │       └── route.ts          # NextAuth.js API route
-│   │   └── calendar/
-│   │       └── create/
-│   │           └── route.ts          # Calendar event creation API
-│   ├── layout.tsx                    # Root layout with providers
-│   ├── page.tsx                      # Main page with auth and form
-│   ├── providers.tsx                 # SessionProvider wrapper
-│   └── globals.css                   # Global styles
-├── components/
-│   └── EventForm.tsx                 # Calendar event form component
-├── lib/
-│   ├── auth.ts                       # NextAuth configuration
-│   ├── googleCalendar.ts            # Google Calendar API utilities
-│   └── tokenStorage.ts              # Token storage utilities
-├── types/
-│   └── next-auth.d.ts               # NextAuth type definitions
-├── .env.example                      # Environment variables template
-├── .gitignore
-├── package.json
-├── tsconfig.json
-├── tailwind.config.ts
-├── postcss.config.mjs
-├── next.config.ts
-└── README.md
+```bash
+gcloud run services update onsite-scheduler \
+  --region us-central1 \
+  --update-env-vars "NEXTAUTH_URL=https://your-domain.com,NEXTAUTH_SECRET=your-secret,GOOGLE_CLIENT_ID=your-id,GOOGLE_CLIENT_SECRET=your-secret,NODE_ENV=production"
 ```
 
-## How It Works
+## ⚙️ Configuration
 
-1. **Authentication**: Uses NextAuth.js with Google OAuth provider
-2. **Token Storage**: OAuth tokens are saved to `token.json` in the project root
-3. **Calendar API**: Uses Google Calendar API v3 to create events
-4. **API Routes**:
-   - `/api/auth/[...nextauth]` - Handles OAuth flow
-   - `/api/calendar/create` - Creates calendar events
+### OAuth Configuration
 
-## Migrating to a Work Google Account
+Update these settings in Google Cloud Console for production:
 
-If you need to switch from a personal Google account to a work account (or vice versa), follow these exact steps:
+**Authorized JavaScript origins:**
+```
+https://your-production-domain.com
+```
 
-### Step 1: Clear Local Authentication State
+**Authorized redirect URIs:**
+```
+https://your-production-domain.com/api/auth/callback/google
+```
 
-1. **Stop the development server** if it's running (Ctrl+C)
+### OAuth Scopes
 
-2. **Delete the token file**:
-   ```bash
-   rm token.json
-   ```
+The application requires these scopes:
+- `openid` - User identification
+- `email` - User email
+- `profile` - User profile
+- `https://www.googleapis.com/auth/calendar` - Calendar access
+- `https://www.googleapis.com/auth/documents.readonly` - Read Google Docs
+- `https://www.googleapis.com/auth/drive.readonly` - Read Google Drive
+- `https://www.googleapis.com/auth/admin.directory.resource.calendar.readonly` - Room resources
 
-3. **Clear browser session** (Choose one):
-   - **Option A**: Use an Incognito/Private browsing window for the new account
-   - **Option B**: Revoke access at https://myaccount.google.com/permissions and find "Onsite Scheduler", then remove it
-   - **Option C**: Clear browser cookies for localhost:3000
+### Multi-User Setup
 
-### Step 2: Create New Google Cloud Project with Work Account
+For internal use (Google Workspace):
+1. Set OAuth consent screen to "Internal"
+2. All users in your organization can access automatically
 
-1. **Sign in to Google Cloud Console** with your **work Google account**:
-   - Go to https://console.cloud.google.com/
-   - Make sure you're signed in with your work account (check profile icon in top right)
+For external use:
+1. Set OAuth consent screen to "External"
+2. Add test users during development
+3. Submit for Google verification for production
 
-2. **Create a new project**:
-   - Click the project dropdown at the top
-   - Click **"NEW PROJECT"**
-   - Name: `Onsite Scheduler Work` (or any name)
-   - For work accounts, you may need to select your organization
-   - Click **"CREATE"**
-   - Wait for the project to be created, then select it from the dropdown
+See [MULTI-USER-SETUP.md](./MULTI-USER-SETUP.md) for detailed instructions.
 
-3. **Enable Google Calendar API**:
-   - Go to: https://console.cloud.google.com/apis/library
-   - Search for "Google Calendar API"
-   - Click on it → Click **"ENABLE"**
+## 📚 Documentation
 
-4. **Configure OAuth Consent Screen**:
+- **[DEPLOYMENT.md](./DEPLOYMENT.md)** - Comprehensive deployment guide
+  - Cloud Run deployment
+  - GKE deployment
+  - Compute Engine deployment
+  - CI/CD setup
 
-   **For New Interface (Google Auth Platform)**:
-   - Go to Menu → **Google Auth platform** → **Branding**
-   - Fill in:
-     - App name: `Onsite Scheduler`
-     - User support email: Your work email
-     - Developer contact: Your work email
-   - Go to **Audience** tab (left sidebar)
-   - Add your work email as a test user if needed
-   - Go to **Data access** tab (left sidebar)
-   - Click **"ADD OR REMOVE SCOPES"**
-   - Find and select: `https://www.googleapis.com/auth/calendar`
-   - Or manually add it in the "Manually add scopes" section
-   - Click **"UPDATE"**
+- **[MULTI-USER-SETUP.md](./MULTI-USER-SETUP.md)** - Multi-user configuration
+  - OAuth setup
+  - Internal vs external users
+  - Security model
+  - Troubleshooting
 
-   **For Old Interface (OAuth consent screen)**:
-   - Go to: https://console.cloud.google.com/apis/credentials/consent
-   - Select **"Internal"** (if using Google Workspace) or **"External"**
-   - Fill in app information
-   - On Scopes page: Add `https://www.googleapis.com/auth/calendar`
-   - Add test users: Add your work email address
-   - Save and continue
+- **[PRODUCTION-CHECKLIST.md](./PRODUCTION-CHECKLIST.md)** - Pre-deployment checklist
+  - Security review
+  - OAuth configuration
+  - Testing procedures
+  - Monitoring setup
 
-5. **Create OAuth 2.0 Credentials**:
-   - Go to: https://console.cloud.google.com/apis/credentials
-   - Click **"+ CREATE CREDENTIALS"** → **"OAuth client ID"**
-   - Application type: **"Web application"**
-   - Name: `Onsite Scheduler Work Client`
-   - **Authorized JavaScript origins**:
-     - Click **"+ ADD URI"**
-     - Enter: `http://localhost:3000`
-   - **Authorized redirect URIs**:
-     - Click **"+ ADD URI"**
-     - Enter: `http://localhost:3000/api/auth/callback/google`
-   - Click **"CREATE"**
-   - **COPY the Client ID and Client Secret** (you'll need these next)
+- **[DOCKER-QUICKSTART.md](./DOCKER-QUICKSTART.md)** - Docker quick reference
+  - Common commands
+  - Troubleshooting
+  - Best practices
 
-### Step 3: Update Local Environment Variables
+## 🏗️ Architecture
 
-1. **Edit `.env.local` file** in the project root:
-   ```bash
-   # Open in your editor
-   nano .env.local
-   # or
-   code .env.local
-   ```
+### Authentication Flow
 
-2. **Replace the values**:
-   ```env
-   NEXTAUTH_URL=http://localhost:3000
-   NEXTAUTH_SECRET=your-existing-secret-or-generate-new-one
+```
+User → Sign in with Google → OAuth → Google Auth Server
+  ↓
+Tokens stored in encrypted JWT session
+  ↓
+Each API call → Extract tokens from session → Call Google APIs
+```
 
-   # Replace with NEW credentials from Step 2
-   GOOGLE_CLIENT_ID=your-new-work-client-id.apps.googleusercontent.com
-   GOOGLE_CLIENT_SECRET=your-new-work-client-secret
-   ```
+### Token Management
 
-3. **Save the file**
+- **Development**: Tokens cached in memory + optional file storage
+- **Production**: Tokens stored in encrypted NextAuth session (stateless)
+- **Security**: Each user has their own session with their own tokens
 
-### Step 4: Restart and Test
+### Calendar Event Creation
 
-1. **Start the development server**:
-   ```bash
-   npm run dev
-   ```
+```
+1. User imports schedule from Google Doc
+2. Parse document into structured data
+3. Create FIRST event with NEW Google Meet link
+4. Extract Meet conference data
+5. Create REMAINING events with SAME Meet link
+6. Optional: Create room hold with SAME Meet link
+```
 
-2. **Open browser**:
-   - Go to: http://localhost:3000
-   - Or use Incognito/Private window: http://localhost:3000
+### Technology Stack
 
-3. **Sign in with work account**:
-   - Click "Sign in with Google"
-   - Select or sign in with your **work Google account**
-   - Review permissions - make sure you see Calendar access
-   - Click **"Continue"** or **"Allow"**
+- **Framework**: Next.js 15 (App Router)
+- **Auth**: NextAuth.js
+- **APIs**: Google Calendar, Docs, Drive, Admin SDK
+- **Deployment**: Docker + Google Cloud Run
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS
 
-4. **Test creating an event**:
-   - Fill in the form
-   - Click "Create Event"
-   - You should see "Event created successfully!" with a link
+## 🔐 Security
 
-### Step 5: Verify
+- ✅ OAuth 2.0 authentication
+- ✅ Session-based token storage (encrypted)
+- ✅ Non-root Docker user
+- ✅ Environment variable secrets
+- ✅ HTTPS only in production
+- ✅ Regular dependency updates
 
-Check that the event appears in your work Google Calendar:
-- Open https://calendar.google.com with your work account
-- Look for the event you just created
+### Best Practices
 
-### Common Issues When Migrating
+1. **Never commit** `.env` or `.env.local` files
+2. **Use Secret Manager** in production (not environment variables)
+3. **Rotate secrets** periodically
+4. **Review OAuth scopes** - only request what you need
+5. **Monitor API usage** - set up quotas and alerts
 
-**"Wrong account keeps appearing"**
-- Clear browser cookies or use Incognito mode
-- Go to https://accounts.google.com and sign out of all accounts, then sign back in with work account
+## 🐛 Troubleshooting
 
-**"Insufficient Permission" error**
-- Make sure you added the Calendar scope in Google Cloud Console Data access
-- Delete `token.json` and sign in again
+### Common Issues
 
-**"Access blocked: This app's request is invalid"**
-- Check that redirect URI is exactly: `http://localhost:3000/api/auth/callback/google`
-- Make sure you're using credentials from the correct project
+**"NO_SECRET" Error**
+- Make sure `NEXTAUTH_SECRET` is set
+- Verify environment variables are loaded
 
-**"This app isn't verified"**
-- This is normal for development. Click "Advanced" → "Go to Onsite Scheduler (unsafe)"
-- For Internal (Workspace) apps, ask your admin to approve if needed
+**"No tokens found"**
+- Sign out and sign in again
+- Clear browser cookies
+- Check OAuth redirect URIs
 
-## Important Notes
+**Room search not working**
+- Verify user has Google Workspace admin privileges
+- Check Admin SDK API is enabled
+- Confirm correct OAuth scope
 
-- This is a **prototype** application that stores tokens in a local `token.json` file
-- For production use, implement proper token storage (database, encrypted storage, etc.)
-- The `token.json` file is added to `.gitignore` to prevent committing sensitive data
-- Make sure to add test users in the OAuth consent screen while the app is in testing mode
-- **For work accounts**: If using Google Workspace, consider using "Internal" user type for easier deployment
+**OAuth "redirect_uri_mismatch"**
+- Verify redirect URI in Google Cloud Console matches exactly
+- Check `NEXTAUTH_URL` environment variable
 
-## Troubleshooting
+See detailed troubleshooting in [DEPLOYMENT.md](./DEPLOYMENT.md)
 
-### "Error 403: access_denied"
-- Make sure you've added your Google account as a test user in the OAuth consent screen
+## 🤝 Contributing
 
-### "Calendar API has not been used in project"
-- Ensure you've enabled the Google Calendar API in your Google Cloud project
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature/amazing-feature`
+3. Commit your changes: `git commit -m 'Add amazing feature'`
+4. Push to the branch: `git push origin feature/amazing-feature`
+5. Open a Pull Request
 
-### "redirect_uri_mismatch"
-- Verify that `http://localhost:3000/api/auth/callback/google` is added to "Authorized redirect URIs" in your OAuth client
+## 📄 License
 
-### "Missing environment variables"
-- Check that all values in `.env.local` are filled in correctly
-- Restart the dev server after updating environment variables
+MIT License - see LICENSE file for details
 
-## License
+## 🙏 Acknowledgments
 
-MIT
+- Built with [Next.js](https://nextjs.org/)
+- Authentication by [NextAuth.js](https://next-auth.js.org/)
+- Google APIs: Calendar, Docs, Drive, Admin SDK
+- Deployed on [Google Cloud Run](https://cloud.google.com/run)
+
+## 📧 Support
+
+For issues and questions:
+- Check the [Documentation](#documentation)
+- Review [Troubleshooting](#troubleshooting)
+- Open an issue on GitHub
+
+---
+
+**Made with ❤️ for efficient schedule management**

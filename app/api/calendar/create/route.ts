@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { createCalendarEvent } from "@/lib/googleCalendar";
+import { createCalendarEvent, extractMeetLink } from "@/lib/googleCalendar";
 
 export async function POST(req: NextRequest) {
   try {
@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
       roomEmail,
       description,
       createMeetLink,
+      conferenceData, // For reusing an existing Google Meet link
     } = body;
 
     const eventTitle = summary || title;
@@ -45,6 +46,13 @@ export async function POST(req: NextRequest) {
       attendeeList = attendees.split(",").map((email: string) => email.trim()).filter(Boolean);
     }
 
+    // Pass tokens from session for production use
+    const tokens = session.accessToken && session.refreshToken ? {
+      access_token: session.accessToken,
+      refresh_token: session.refreshToken,
+      expires_at: session.expiresAt || 0,
+    } : undefined;
+
     // Create the calendar event
     const event = await createCalendarEvent({
       summary: eventTitle,
@@ -55,18 +63,25 @@ export async function POST(req: NextRequest) {
       roomEmail: roomEmail || "",
       description: description || undefined,
       createMeetLink: createMeetLink || false,
+      conferenceData: conferenceData || undefined, // Reuse existing Meet link if provided
+      tokensFromSession: tokens,
     });
+
+    // Extract Meet link if present
+    const meetLink = extractMeetLink(event);
 
     return NextResponse.json({
       success: true,
       eventId: event.id,
       eventLink: event.htmlLink,
+      meetLink: meetLink || undefined,
       event: {
         id: event.id,
         htmlLink: event.htmlLink,
         summary: event.summary,
         start: event.start,
         end: event.end,
+        conferenceData: event.conferenceData,
       },
     });
   } catch (error: unknown) {
